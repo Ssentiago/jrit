@@ -73,6 +73,9 @@ The git and GitHub checks talk to `origin` and the GitHub API, so they need netw
 After you pick the release version, jrit also verifies that the chosen tag does not already exist locally or on `origin`
 and stops before changing anything if it does.
 
+The git tag is the selected version prefixed with `v` (for example `v1.2.3`). Version files and changelog headings keep
+the bare version without the prefix (for example `1.2.3`).
+
 ## Changelog
 
 jrit expects a `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com) format. Each release section must start
@@ -179,7 +182,8 @@ warning.
 
 ### `release_name`
 
-Template for the GitHub release title. The `{{ version }}` variable is replaced with the selected release version. The
+Template for the GitHub release title. The `{{ version }}` variable is replaced with the selected release tag (the
+version prefixed with `v`). The
 default is `"Release {{ version }}"`. In `ci` release mode the template is rendered into the generated workflow at init
 time, where `{{ version }}` maps to the pushed tag name. Unknown variables and unclosed placeholders are rejected when
 the config is loaded.

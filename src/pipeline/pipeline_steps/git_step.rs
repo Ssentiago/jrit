@@ -1,4 +1,5 @@
 use crate::config::ChangelogType;
+use crate::pipeline::release_context::tag_name;
 use crate::pipeline::{Pipeline, PipelineStep, Rollback};
 use anyhow::{Context, Result};
 use std::path::PathBuf;
@@ -237,7 +238,10 @@ pub fn tag_push_step() -> PipelineStep {
                 .as_ref()
                 .context("release version not selected")?
                 .clone();
-            let step = TagStep::new(TagParams { tag: version }).build_step();
+            let step = TagStep::new(TagParams {
+                tag: tag_name(&version),
+            })
+            .build_step();
             ctx.pending_steps.push(step);
             Ok(Pipeline::no_rollback())
         })

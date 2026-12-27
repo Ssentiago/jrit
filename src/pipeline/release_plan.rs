@@ -3,7 +3,7 @@ use crate::pipeline::pipeline::{Pipeline, PipelineStep};
 use crate::pipeline::pipeline_steps::github_step::build_release_body;
 use crate::pipeline::pipeline_steps::interactive_step::{Interactive, PlanAction};
 use crate::pipeline::pipeline_steps::versioning_step::VersionBumper;
-use crate::pipeline::release_context::render_draft;
+use crate::pipeline::release_context::{render_draft, tag_name};
 use crate::pipeline::{AppContext, PlanStop};
 use anyhow::{Context, Result};
 use std::path::{Component as PathComponent, Path, PathBuf};
@@ -133,15 +133,15 @@ impl ReleasePlan {
             })
             .collect();
 
-        let release_title = render_release_name(&config.project.release_name, &version)?;
+        let tag = tag_name(&version);
+        let release_title = render_release_name(&config.project.release_name, &tag)?;
         let release_body = match &changelog_body {
             Some(body) => {
-                build_release_body(body, prev_tag.as_deref(), &version, &config.project.repo)
+                build_release_body(body, prev_tag.as_deref(), &tag, &config.project.repo)
             }
             None => String::new(),
         };
 
-        let tag = version.clone();
         Ok(ReleasePlan {
             version,
             tag,
@@ -373,7 +373,7 @@ mod tests {
         let plan = ReleasePlan::assemble(&ctx).unwrap();
 
         assert_eq!(plan.version, "1.1.0");
-        assert_eq!(plan.tag, "1.1.0");
+        assert_eq!(plan.tag, "v1.1.0");
         assert_eq!(plan.prev_tag.as_deref(), Some("v1.0.0"));
         assert_eq!(plan.branch, "main");
 
@@ -396,8 +396,8 @@ mod tests {
         assert!(plan.release_body.contains("1.1.0"));
         assert!(plan
             .release_body
-            .contains("https://github.com/owner/demo/compare/v1.0.0...1.1.0"));
-        assert_eq!(plan.release_title, "Release 1.1.0");
+            .contains("https://github.com/owner/demo/compare/v1.0.0...v1.1.0"));
+        assert_eq!(plan.release_title, "Release v1.1.0");
     }
 
     #[test]
@@ -409,7 +409,7 @@ mod tests {
 
         let plan = ReleasePlan::assemble(&ctx).unwrap();
 
-        assert_eq!(plan.release_title, "demo 1.1.0");
+        assert_eq!(plan.release_title, "demo v1.1.0");
     }
 
     #[test]
@@ -438,14 +438,14 @@ mod tests {
 
         let out = render(&plan);
         assert!(out.contains("Release plan for 1.1.0"));
-        assert!(out.contains("tag: 1.1.0 (previous tag: v1.0.0)"));
+        assert!(out.contains("tag: v1.1.0 (previous tag: v1.0.0)"));
         assert!(out.contains("Cargo.toml: package.version changes from 0.1.0 to 1.1.0"));
         assert!(out.contains("chore: update changelog"));
         assert!(out.contains("chore: update app version to 1.1.0"));
         assert!(out.contains("component demo:"));
         assert!(out.contains("build: cargo build --release"));
         assert!(out.contains("checksum file: sha256sums.txt"));
-        assert!(out.contains("title: Release 1.1.0"));
+        assert!(out.contains("title: Release v1.1.0"));
     }
 
     #[test]

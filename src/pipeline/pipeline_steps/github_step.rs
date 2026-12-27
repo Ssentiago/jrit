@@ -1,4 +1,5 @@
 use crate::config::{ReleaseMode, render_release_name};
+use crate::pipeline::release_context::tag_name;
 use crate::pipeline::{Pipeline, PipelineStep};
 use anyhow::{Context, Result};
 use bytes::Bytes;
@@ -183,21 +184,22 @@ pub fn release_step() -> PipelineStep {
                 .as_ref()
                 .context("release version not selected")?
                 .clone();
+            let tag = tag_name(&version);
 
             let artifacts = std::mem::take(&mut ctx.artifacts);
             let paths: Vec<PathBuf> = artifacts.into_iter().flat_map(|a| a.paths).collect();
 
             let prev_tag = ctx.tags.first().map(|s| s.as_str());
             let body = match ctx.changelog.as_ref() {
-                Some(cl) => build_release_body(&cl.body, prev_tag, &version, &config.project.repo),
+                Some(cl) => build_release_body(&cl.body, prev_tag, &tag, &config.project.repo),
                 None => String::new(),
             };
 
             let params = ReleaseParams {
-                title: render_release_name(&config.project.release_name, &version)?,
+                title: render_release_name(&config.project.release_name, &tag)?,
                 repo_name: config.project.repo_name(),
                 repo_owner: config.project.owner(),
-                tag: version,
+                tag,
                 draft: false,
                 prerelease: false,
                 artifacts: paths,
@@ -217,14 +219,14 @@ mod tests {
 
     #[test]
     fn release_body_appends_compare_link_when_prev_tag() {
-        let body = build_release_body("changes", Some("1.0.0"), "1.1.0", "owner/repo");
+        let body = build_release_body("changes", Some("v1.0.0"), "v1.1.0", "owner/repo");
         assert!(body.starts_with("changes"));
-        assert!(body.contains("https://github.com/owner/repo/compare/1.0.0...1.1.0"));
+        assert!(body.contains("https://github.com/owner/repo/compare/v1.0.0...v1.1.0"));
     }
 
     #[test]
     fn release_body_is_changelog_when_no_prev_tag() {
-        let body = build_release_body("changes", None, "1.0.0", "owner/repo");
+        let body = build_release_body("changes", None, "v1.0.0", "owner/repo");
         assert_eq!(body, "changes");
     }
 

@@ -125,6 +125,11 @@ pub fn parse_version_tag(tag: &str) -> Option<Version> {
     Version::parse(stripped).ok()
 }
 
+/// Git tag name for a release version: the version with the `v` prefix.
+pub fn tag_name(version: &str) -> String {
+    format!("v{}", version.trim().trim_start_matches(['v', 'V']))
+}
+
 /// Returns `[patch, minor, major]` next version strings for a parsed version.
 pub fn bump_strings(major: u64, minor: u64, patch: u64) -> [String; 3] {
     [
@@ -395,6 +400,13 @@ mod tests {
         assert!(parse_version_tag("not-a-version").is_none());
         assert!(parse_version_tag("1.2").is_none());
         assert!(parse_version_tag("").is_none());
+    }
+
+    #[test]
+    fn tag_name_prefixes_and_normalizes() {
+        assert_eq!(tag_name("1.2.3"), "v1.2.3");
+        assert_eq!(tag_name("v1.2.3"), "v1.2.3");
+        assert_eq!(tag_name(" 1.2.3 "), "v1.2.3");
     }
 
     #[test]

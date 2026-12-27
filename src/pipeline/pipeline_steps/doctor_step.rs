@@ -1,4 +1,5 @@
 use crate::doctor;
+use crate::pipeline::release_context::tag_name;
 use crate::pipeline::{Pipeline, PipelineStep};
 use anyhow::{Context, bail};
 use owo_colors::OwoColorize;
@@ -41,7 +42,7 @@ pub fn verify_tag_step() -> PipelineStep {
                 .release_version
                 .clone()
                 .context("release version not selected")?;
-            let result = doctor::check_tag_available(&root, &version, &ctx.tags);
+            let result = doctor::check_tag_available(&root, &tag_name(&version), &ctx.tags);
             if result.status != doctor::CheckStatus::Ok {
                 bail!("{}", result.message);
             }

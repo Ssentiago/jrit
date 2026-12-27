@@ -103,8 +103,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           PREV_TAG=$(git tag --sort=-version:refname | grep -Fxv "$TAG" | head -n1)
+          VERSION="${TAG#v}"
 
-          CHANGELOG=$(awk -v tag="## [${TAG}]" 'index($0, tag) == 1 {found = 1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md)
+          CHANGELOG=$(awk -v tag="## [${VERSION}]" 'index($0, tag) == 1 {found = 1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md)
 
           if [ -n "$PREV_TAG" ]; then
             URL="https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
