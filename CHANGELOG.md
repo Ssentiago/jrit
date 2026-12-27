@@ -1,3 +1,8 @@
+## [0.7.0] - 2026-12-27
+
+### Features
+- prefix release tags with v ([`81de4c5`](https://github.com/Ssentiago/jrit/commit/81de4c578ff0345bf2285568a4be9dbd0aaf7ed9))
+
 ## [0.6.0] - 2026-11-18
 
 ### Features
